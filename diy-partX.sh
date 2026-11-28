@@ -56,10 +56,10 @@ if [ ! -d feeds/packages ]; then
     git -C package/custom/netspeedtest apply \
         "$GITHUB_WORKSPACE/patches/netspeedtest-speedtest-go.patch"
     clone_custom_package \
-        'https://github.com/QiuSimons/luci-app-honk.git' master \
-        package/custom/honk
-    test -f package/custom/honk/honk/Makefile
-    test -f package/custom/honk/luci-app-honk/Makefile
+        'https://github.com/QiuSimons/luci-app-daeuniverse.git' master \
+        package/custom/daeuniverse
+    test -f package/custom/daeuniverse/dae/Makefile
+    test -f package/custom/daeuniverse/luci-app-daeuniverse/Makefile
     clone_custom_package \
         'https://github.com/sirpdboy/luci-app-partexp.git' main \
         package/custom/luci-app-partexp
@@ -185,10 +185,13 @@ for symbol in \
     PACKAGE_luci-app-oxidns \
     PACKAGE_luci-i18n-oxidns-zh-cn \
     PACKAGE_luci-app-store \
-    HONK_USE_KERNEL_BTF \
-    PACKAGE_honk \
-    PACKAGE_luci-app-honk \
-    PACKAGE_luci-i18n-honk-zh-cn \
+    KERNEL_CGROUPS \
+    KERNEL_CGROUP_BPF \
+    DAE_USE_KERNEL_BTF \
+    DAEU_WITH_DAE \
+    PACKAGE_dae \
+    PACKAGE_luci-app-daeuniverse \
+    PACKAGE_luci-i18n-daeuniverse-zh-cn \
     PACKAGE_clashoo \
     PACKAGE_luci-app-clashoo \
     PACKAGE_luci-i18n-clashoo-zh-cn; do
@@ -197,9 +200,16 @@ done
 
 install_oxidns_core
 
-# honk and dae can share kernel BTF support, but only one honk BTF source may
-# be selected. Keep the integrated kernel BTF path used by this x86 build.
-unset_config HONK_USE_VMLINUX_BTF
+# Use luci-app-daeuniverse with the dae (kdae) core and integrated kernel BTF;
+# disable honk and the archived luci-app-dae package to avoid conflicts.
+for symbol in \
+    DAEU_WITH_HONK \
+    PACKAGE_honk \
+    DAE_USE_VMLINUX_BTF \
+    PACKAGE_luci-app-dae \
+    PACKAGE_luci-i18n-dae-zh-cn; do
+    unset_config "$symbol"
+done
 
 # Keep the larger x86 rootfs size isolated from upstream .config changes.
 set_config_value TARGET_ROOTFS_PARTSIZE 2048
