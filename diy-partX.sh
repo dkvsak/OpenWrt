@@ -67,6 +67,11 @@ if [ ! -d feeds/packages ]; then
         'https://github.com/svenshi/luci-app-oxidns.git' main \
         package/custom/luci-app-oxidns
     test -f package/custom/luci-app-oxidns/Makefile
+    clone_custom_package \
+        'https://github.com/anothaDev/luci-theme-vantage.git' main \
+        package/custom/luci-theme-vantage
+    test -f package/custom/luci-theme-vantage/luci-theme-vantage/Makefile
+    test -f package/custom/luci-theme-vantage/luci-app-vantage/Makefile
     exit 0
 fi
 
@@ -170,6 +175,10 @@ for symbol in \
     PACKAGE_luci-theme-aurora \
     PACKAGE_luci-app-aurora-config \
     PACKAGE_luci-i18n-aurora-config-zh-cn \
+    PACKAGE_luci-theme-vantage \
+    PACKAGE_luci-i18n-vantage-theme-zh-cn \
+    PACKAGE_luci-app-vantage \
+    PACKAGE_luci-i18n-vantage-zh-cn \
     PACKAGE_luci-app-lucky \
     PACKAGE_luci-i18n-lucky-zh-cn \
     PACKAGE_luci-app-easytier \
