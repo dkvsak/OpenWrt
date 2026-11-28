@@ -63,8 +63,108 @@ if [ ! -d feeds/packages ]; then
     clone_custom_package \
         'https://github.com/sirpdboy/luci-app-partexp.git' main \
         package/custom/luci-app-partexp
+    clone_custom_package \
+        'https://github.com/svenshi/luci-app-oxidns.git' main \
+        package/custom/luci-app-oxidns
+    test -f package/custom/luci-app-oxidns/Makefile
     exit 0
 fi
+
+install_oxidns_core() {
+    local asset_name="oxidns-x86_64-unknown-linux-musl.tar.gz"
+    local release_api="https://api.github.com/repos/svenshi/oxidns/releases/latest"
+    local download_url="https://github.com/svenshi/oxidns/releases/latest/download/${asset_name}"
+    local expected_sha256=""
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+
+    local curl_headers=(-H "Accept: application/vnd.github+json")
+    local token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+    if [ -n "$token" ]; then
+        curl_headers+=(-H "Authorization: Bearer ${token}")
+    fi
+
+    local release_json=""
+    if release_json="$(curl -fsSL "${curl_headers[@]}" "$release_api" 2>/dev/null)"; then
+        local api_url api_digest
+        api_url="$(printf '%s' "$release_json" | jq -r --arg name "$asset_name" '.assets[] | select(.name == $name) | .browser_download_url' | head -n 1)"
+        api_digest="$(printf '%s' "$release_json" | jq -r --arg name "$asset_name" '.assets[] | select(.name == $name) | .digest // empty' | head -n 1)"
+        if [ -n "$api_url" ] && [ "$api_url" != "null" ]; then
+            download_url="$api_url"
+        fi
+        case "$api_digest" in
+            sha256:*) expected_sha256="${api_digest#sha256:}" ;;
+        esac
+    fi
+
+    curl -fsSL --retry 3 --retry-delay 2 "$download_url" -o "$tmp_dir/$asset_name"
+    if [ -n "$expected_sha256" ]; then
+        printf '%s  %s\n' "$expected_sha256" "$tmp_dir/$asset_name" | sha256sum -c -
+    fi
+
+    mkdir -p "$tmp_dir/unpack"
+    tar -xzf "$tmp_dir/$asset_name" -C "$tmp_dir/unpack"
+    test -f "$tmp_dir/unpack/oxidns"
+    test -f "$tmp_dir/unpack/config.yaml"
+    test -d "$tmp_dir/unpack/webui"
+
+    install -Dm755 "$tmp_dir/unpack/oxidns" files/usr/bin/oxidns
+    rm -rf files/usr/share/oxidns/webui
+    mkdir -p files/usr/share/oxidns
+    cp -a "$tmp_dir/unpack/webui" files/usr/share/oxidns/webui
+
+    if [ ! -f files/etc/oxidns/config.yaml ]; then
+        mkdir -p files/etc/oxidns
+        awk -v default_listen="0.0.0.0:9199" '
+            BEGIN {
+                top = "";
+                second = "";
+                third = "";
+                listen_done = 0;
+                root_done = 0;
+            }
+            /^[^[:space:]#][^:]*:/ {
+                top = $0;
+                sub(/:.*/, "", top);
+                second = "";
+                third = "";
+            }
+            top == "api" && /^[[:space:]][[:space:]]http:[[:space:]]*$/ {
+                second = "http";
+                third = "";
+                print;
+                next;
+            }
+            top == "api" && second == "http" && /^[[:space:]][[:space:]][[:space:]][[:space:]]webui:[[:space:]]*$/ {
+                third = "webui";
+                print;
+                next;
+            }
+            top == "api" && second == "http" && /^[[:space:]][[:space:]][[:space:]][[:space:]]listen:[[:space:]]*/ {
+                print "    listen: \"" default_listen "\"";
+                listen_done = 1;
+                next;
+            }
+            top == "api" && second == "http" && third == "webui" && /^[[:space:]][[:space:]][[:space:]][[:space:]][[:space:]][[:space:]]root:[[:space:]]*/ {
+                print "      root: \"/usr/share/oxidns/webui\"";
+                root_done = 1;
+                next;
+            }
+            { print }
+            END {
+                if (!listen_done || !root_done)
+                    exit 42;
+            }
+        ' "$tmp_dir/unpack/config.yaml" > files/etc/oxidns/config.yaml
+        chmod 644 files/etc/oxidns/config.yaml
+    fi
+
+    mkdir -p files/lib/upgrade/keep.d
+    printf '/etc/oxidns/\n' > files/lib/upgrade/keep.d/oxidns
+    chmod 644 files/lib/upgrade/keep.d/oxidns
+
+    rm -rf "$tmp_dir"
+}
 
 for symbol in \
     PACKAGE_luci-theme-aurora \
@@ -82,6 +182,8 @@ for symbol in \
     PACKAGE_luci-i18n-netspeedtest-zh-cn \
     PACKAGE_luci-app-partexp \
     PACKAGE_luci-i18n-partexp-zh-cn \
+    PACKAGE_luci-app-oxidns \
+    PACKAGE_luci-i18n-oxidns-zh-cn \
     PACKAGE_luci-app-store \
     HONK_USE_KERNEL_BTF \
     PACKAGE_honk \
@@ -92,6 +194,8 @@ for symbol in \
     PACKAGE_luci-i18n-clashoo-zh-cn; do
     set_config "$symbol"
 done
+
+install_oxidns_core
 
 # honk and dae can share kernel BTF support, but only one honk BTF source may
 # be selected. Keep the integrated kernel BTF path used by this x86 build.
