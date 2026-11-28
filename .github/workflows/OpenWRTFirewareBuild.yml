@@ -37,14 +37,6 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Sync custom branch with upstream
-      if: github.ref_name == 'custom'
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        UPSTREAM_URL=https://github.com/lonelysoul/OpenWrt.git \
-          PUSH_REMOTE=origin scripts/rebase-custom.sh custom
-
     # 🧰 2. 初始化环境
     - name: Init environment
       run: |
