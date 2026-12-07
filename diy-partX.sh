@@ -58,6 +58,7 @@ if [ ! -d feeds/packages ]; then
     clone_custom_package \
         'https://github.com/QiuSimons/luci-app-daeuniverse.git' master \
         package/custom/daeuniverse
+    test -f package/custom/daeuniverse/honk/Makefile
     test -f package/custom/daeuniverse/dae/Makefile
     test -f package/custom/daeuniverse/luci-app-daeuniverse/Makefile
     clone_custom_package \
@@ -206,8 +207,11 @@ for symbol in \
     KERNEL_CGROUPS \
     KERNEL_CGROUP_BPF \
     DAE_USE_KERNEL_BTF \
+    HONK_USE_KERNEL_BTF \
     DAEU_WITH_DAE \
+    DAEU_WITH_HONK \
     PACKAGE_dae \
+    PACKAGE_honk \
     PACKAGE_luci-app-daeuniverse \
     PACKAGE_luci-i18n-daeuniverse-zh-cn \
     PACKAGE_clashoo \
@@ -218,11 +222,10 @@ done
 
 install_oxidns_core
 
-# Use luci-app-daeuniverse with the dae (kdae) core and integrated kernel BTF;
-# disable honk and the archived luci-app-dae package to avoid conflicts.
+# Include both honk and dae cores with integrated kernel BTF.
+# Disable external BTF packages and the archived luci-app-dae package.
 for symbol in \
-    DAEU_WITH_HONK \
-    PACKAGE_honk \
+    HONK_USE_VMLINUX_BTF \
     DAE_USE_VMLINUX_BTF \
     PACKAGE_luci-app-dae \
     PACKAGE_luci-i18n-dae-zh-cn; do

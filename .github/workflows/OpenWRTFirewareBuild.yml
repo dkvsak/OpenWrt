@@ -54,7 +54,7 @@ jobs:
         libboost-system-dev libboost-filesystem-dev libpcre3-dev libv4l-dev \
         llvm python3-pyelftools libpython3-dev aria2 jq qemu-utils ccache rename \
         libelf-dev device-tree-compiler libgmp3-dev libmpc-dev libfuse-dev dwarves genisoimage \
-        npm sccache ccache
+        npm sccache ccache libbpf-dev cmake libclang-dev zstd
         sudo npm install -g pnpm
         sudo timedatectl set-timezone Asia/Shanghai
         sudo -E apt-get -qq autoremove --purge
@@ -114,6 +114,27 @@ jobs:
         cd openwrt
         ./scripts/feeds update -a
         ./scripts/feeds install -a
+
+    # honk is built from source; match its upstream toolchain pins.
+    - name: Prepare honk build tools
+      id: honk-toolchain
+      run: |
+        set -euo pipefail
+        openwrt/package/custom/daeuniverse/honk/honk_toolchain.sh > "$RUNNER_TEMP/honk-toolchain.env"
+        . "$RUNNER_TEMP/honk-toolchain.env"
+        echo "zig_version=${ZIG_VERSION}" >> "$GITHUB_OUTPUT"
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/bpf-linker.tar.zst" \
+          "https://github.com/aya-rs/bpf-linker/releases/download/v${BPF_LINKER_VERSION}/bpf-linker-x86_64-unknown-linux-musl.tar.zst"
+        echo "${BPF_LINKER_SHA256}  $RUNNER_TEMP/bpf-linker.tar.zst" | sha256sum -c -
+        sudo tar --zstd -xf "$RUNNER_TEMP/bpf-linker.tar.zst" -C /usr/local/bin
+        bpf-linker --version
+        cargo --version
+        rustup --version
+
+    - name: Setup Zig for honk
+      uses: mlugg/setup-zig@v2
+      with:
+        version: ${{ steps.honk-toolchain.outputs.zig_version }}
 
     # 📝 8. 加载自定义配置 (.config & diy-part2.sh)
     - name: Load custom configuration
