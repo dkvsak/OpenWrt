@@ -72,6 +72,12 @@ if [ ! -d feeds/packages ]; then
         package/custom/luci-theme-vantage
     test -f package/custom/luci-theme-vantage/luci-theme-vantage/Makefile
     test -f package/custom/luci-theme-vantage/luci-app-vantage/Makefile
+    clone_custom_package \
+        'https://github.com/huladabang/luci-theme-maofan.git' main \
+        package/custom/luci-theme-maofan
+    test -f package/custom/luci-theme-maofan/packages/luci-theme-maofan/Makefile
+    test -f package/custom/luci-theme-maofan/packages/luci-app-maofan/Makefile
+    test -f package/custom/luci-theme-maofan/packages/maofan-data/Makefile
     exit 0
 fi
 
@@ -176,6 +182,9 @@ for symbol in \
     PACKAGE_luci-app-aurora-config \
     PACKAGE_luci-i18n-aurora-config-zh-cn \
     PACKAGE_luci-theme-vantage \
+    PACKAGE_luci-theme-maofan \
+    PACKAGE_luci-app-maofan \
+    PACKAGE_maofan-data \
     PACKAGE_luci-i18n-vantage-theme-zh-cn \
     PACKAGE_luci-app-vantage \
     PACKAGE_luci-i18n-vantage-zh-cn \
