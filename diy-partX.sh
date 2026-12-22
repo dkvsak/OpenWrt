@@ -44,6 +44,7 @@ if [ ! -d feeds/packages ]; then
     add_feed clashoo 'https://github.com/kenzok8/openwrt-clashoo.git;main'
     add_feed istore 'https://github.com/linkease/istore.git;main'
     mkdir -p package/custom
+    python3 "$GITHUB_WORKSPACE/scripts/prepare-nexttrace.py" "$PWD"
     clone_custom_package \
         'https://github.com/eamonxg/luci-theme-aurora.git' master \
         package/custom/luci-theme-aurora
@@ -204,6 +205,7 @@ for symbol in \
     PACKAGE_luci-app-oxidns \
     PACKAGE_luci-i18n-oxidns-zh-cn \
     PACKAGE_luci-app-store \
+    PACKAGE_nexttrace \
     KERNEL_CGROUPS \
     KERNEL_CGROUP_BPF \
     DAE_USE_KERNEL_BTF \
