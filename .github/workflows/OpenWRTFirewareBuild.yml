@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: write
+      actions: write
     steps:
     # 🧾 1. 拉取仓库（含.config等DIY配置）
     - name: Checkout repository
@@ -147,6 +148,7 @@ jobs:
         $GITHUB_WORKSPACE/$DIY_P2_SH
         $GITHUB_WORKSPACE/$DIY_PX_SH
         make defconfig
+        python3 "$GITHUB_WORKSPACE/scripts/check-required-packages.py" "$PWD" config
 
     # 📦 9. 下载依赖包 (多线程 -j8 + 自动清除零字节损坏包)
     - name: Download packages
@@ -202,6 +204,7 @@ jobs:
           echo "❌ 未生成固件"
           exit 1
         }
+        python3 scripts/check-required-packages.py openwrt manifest
 
     # 🪵 14. 编译失败时自动上传日志
     - name: Upload compile logs on failure
