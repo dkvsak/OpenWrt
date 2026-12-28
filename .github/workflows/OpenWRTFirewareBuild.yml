@@ -212,9 +212,12 @@ jobs:
       if: failure()
       with:
         name: openwrt-build-logs
+        include-hidden-files: true
         path: |
           openwrt/logs/
           openwrt/.config
+          openwrt/tmp/.config-package.in
+          openwrt/tmp/.packageinfo
 
     # 🏷️ 15. 生成 Tag
     - name: Create tag
