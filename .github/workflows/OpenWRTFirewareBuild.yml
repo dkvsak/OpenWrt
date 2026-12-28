@@ -160,6 +160,21 @@ jobs:
         make download -j8
         find dl -size 0 -delete || true
 
+    # Validate quickfile with cold crate caches before building unrelated packages.
+    - name: Compile quickfile first
+      run: |
+        set -euo pipefail
+        cd openwrt
+        export FORCE_UNSAFE_CONFIGURE=1
+        make -j"$(nproc)" tools/install
+        make -j"$(nproc)" toolchain/install
+        export CARGO_HOME="$RUNNER_TEMP/quickfile-cargo-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        test ! -e "$CARGO_HOME"
+        mkdir -p "$CARGO_HOME"
+        make package/feeds/quickfile/quickfile/clean
+        make -j"$(nproc)" package/feeds/quickfile/quickfile/compile V=s \
+          CARGO_HOME="$CARGO_HOME"
+
     # 🏗️ 10. 编译固件 (MAKEFLAGS + FORCE_UNSAFE_CONFIGURE + ccache 优化)
     - name: Compile firmware
       id: compile
