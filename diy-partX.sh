@@ -205,6 +205,7 @@ for symbol in \
     PACKAGE_luci-app-oxidns \
     PACKAGE_luci-i18n-oxidns-zh-cn \
     PACKAGE_luci-app-store \
+    PACKAGE_xz-utils \
     PACKAGE_nexttrace \
     KERNEL_CGROUPS \
     KERNEL_CGROUP_BPF \
